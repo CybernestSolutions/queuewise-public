@@ -4,11 +4,7 @@ import { Subject } from 'rxjs';
 @Injectable({ providedIn: 'root' })
 export class TextToSpeechService {
   private synth: SpeechSynthesis;
-  private voicesLoaded = false;
   private defaultVoice: SpeechSynthesisVoice | null = null;
-
-  private queuedText: string | null = null;
-  private queuedRate: number = 0.7;
 
   // The utterance in flight. Kept referenced (Chromium can drop end/error events
   // on a collected utterance) and force-ended if the engine never reports back,
@@ -26,29 +22,14 @@ export class TextToSpeechService {
   constructor() {
     this.synth = window.speechSynthesis;
     this.fetchVoices();
-
-    // In some environments, voices are already available
-    const existing = this.synth.getVoices();
-    if (existing?.length) {
-      this.defaultVoice = this.findDefaultVoice(existing);
-      this.voicesLoaded = true;
-    }
   }
 
   fetchVoices(): void {
-    this.synth.onvoiceschanged = () => {
-      const voices = this.synth.getVoices();
-      this.defaultVoice = this.findDefaultVoice(voices);
-      this.voicesLoaded = true;
-
-      // Speak queued text after voices load
-      if (this.queuedText !== null) {
-        const t = this.queuedText;
-        const r = this.queuedRate;
-        this.queuedText = null;
-        this.speak(t, r);
-      }
+    const refreshVoice = () => {
+      this.defaultVoice = this.findDefaultVoice(this.synth.getVoices());
     };
+    this.synth.onvoiceschanged = refreshVoice;
+    refreshVoice();
   }
 
   private findDefaultVoice(
@@ -70,16 +51,6 @@ export class TextToSpeechService {
   speak(text: string, rate: number = 0.7): void {
     if (!text?.trim()) return;
 
-    // if voices not loaded yet, queue it
-    if (!this.voicesLoaded) {
-      this.queuedText = text;
-      this.queuedRate = rate;
-      return;
-    }
-
-    // Stop any existing speech (prevents overlap)
-    this.stop();
-
     const utter = new SpeechSynthesisUtterance(text);
 
     if (this.defaultVoice) {
@@ -97,6 +68,7 @@ export class TextToSpeechService {
     };
 
     utter.onstart = () => {
+      if (this.current !== utter) return;
       this.speaking = true;
       this.onStart$.next();
     };
@@ -104,11 +76,14 @@ export class TextToSpeechService {
     utter.onerror = (e) => finish(() => this.onError$.next(e));
 
     this.current = utter;
+    this.stop();
     clearTimeout(this.endTimer);
     this.endTimer = setTimeout(() => {
       console.log(`[tv] tts: no end event after ${TextToSpeechService.maxMs(text, rate)}ms, forcing end`);
-      this.synth.cancel();
-      finish(() => this.onEnd$.next());
+      finish(() => {
+        this.synth.cancel();
+        this.onEnd$.next();
+      });
     }, TextToSpeechService.maxMs(text, rate));
 
     this.synth.speak(utter);

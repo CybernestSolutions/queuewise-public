@@ -1,7 +1,7 @@
 import { Component, OnInit, OnDestroy } from '@angular/core';
 import { COUNTER } from '../utilities/const/main';
 import { EmphasizedQueuesService } from '../services/emphasized-queues.service';
-import { WebSocketService } from '../services/websocket.service';
+import { QueueCall, WebSocketService } from '../services/websocket.service';
 import { TellerService } from '../services/teller.service';
 import { ProcessingService } from '../services/processing.service';
 import { TextToSpeechService } from '../services/tts.service';
@@ -36,8 +36,8 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
   speechRate: number = 0.7;
   speakTextInProgress = false;
 
-  // prevents repeating the same announcement forever
-  private lastAnnouncementKey: string | null = null;
+  private readonly announcements: QueueCall[] = [];
+  private speechPending = false;
 
   private subs = new Subscription();
 
@@ -49,7 +49,7 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
     return !!(
       process &&
       emphasizedQueue &&
-      process.tellerNum === emphasizedQueue.tellerNum &&
+      String(process.tellerNum) === String(emphasizedQueue.tellerNum) &&
       isOverlay
     );
   }
@@ -70,9 +70,12 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     clearTimeout(this.greetingTimer);
     this.subs.unsubscribe();
+    this.announcements.length = 0;
   }
 
   greetings() {
+    if (this.speechPending) return;
+    this.speechPending = true;
     this.textToSpeechService.speak(
       'Welcome to Business Permit Licensing Office!',
       1
@@ -89,22 +92,14 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
     );
 
     this.subs.add(
-      this.textToSpeechService.onEnd$.subscribe(() => {
-        this.speakTextInProgress = false;
-        this.processingService.showEmphasisOverlay = false;
-        this.videoSoundService.playVideo();
-
-        // After speaking, refresh and speak next if needed
-        this.refreshAndAnnounceIfNeeded();
-      })
-    );
-
-    this.subs.add(
-      this.textToSpeechService.onError$.subscribe(() => {
-        this.speakTextInProgress = false;
-        this.processingService.showEmphasisOverlay = false;
-        this.videoSoundService.playVideo();
-      })
+      merge(this.textToSpeechService.onEnd$, this.textToSpeechService.onError$)
+        .subscribe(() => {
+          this.speechPending = false;
+          this.speakTextInProgress = false;
+          this.processingService.showEmphasisOverlay = false;
+          this.videoSoundService.playVideo();
+          this.announceNext();
+        })
     );
   }
 
@@ -127,42 +122,28 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
         })
     );
 
-    // Main trigger for TTS emphasis
     this.subs.add(
-      this.webSocketService.ttsUpdate().subscribe(() => {
-        this.refreshAndAnnounceIfNeeded(true);
+      this.webSocketService.ttsUpdate().subscribe((call) => {
+        if (!call?.queueNum || !call.windowNum) return;
+        this.announcements.push(call);
+        this.announceNext();
       })
     );
   }
 
-  private refreshAndAnnounceIfNeeded(force: boolean = false): void {
-    if (this.speakTextInProgress) return;
+  private announceNext(): void {
+    if (this.speechPending) return;
+    const call = this.announcements.shift();
+    if (!call) return;
 
-    this.processingService.getEmphasizedQueues().subscribe(() => {
-      this.announceFirstEmphasisIfNeeded(force);
-    });
-  }
-
-  private announceFirstEmphasisIfNeeded(force: boolean = false): void {
-    const emphasized = this.processingService.emphasizedQueues?.[0];
-    const counterNum = emphasized?.tellerNum;
-    const queueNum = emphasized?.queue?.queueNum;
-    const queueType = emphasized?.queue?.type;
-
-    if (!counterNum || !queueNum) return;
-
-    const key = `${queueType || ''}-${queueNum}-${counterNum}`;
-
-    // Avoid endless repeat if backend doesn't change
-    if (!force && this.lastAnnouncementKey === key) return;
-
-    this.lastAnnouncementKey = key;
-
-    const textToSpeak =
-      `Attention, ${queueType} number ${queueNum}, ` +
-      `Please Proceed to counter number ${counterNum}. ` +
-      `Number ${queueNum}, Counter ${counterNum}.`;
-
-    this.textToSpeechService.speak(textToSpeak, this.speechRate);
+    const { queueNum, windowNum, type, priority } = call;
+    this.speechPending = true;
+    this.processingService.emphasizedQueues = [
+      { tellerNum: windowNum, queue: { queueNum, type, priority } },
+    ];
+    this.textToSpeechService.speak(
+      `${type} ${queueNum}, counter ${windowNum}.`,
+      this.speechRate
+    );
   }
 }

@@ -84,6 +84,15 @@ describe('TextToSpeechService', () => {
     expect(ends.length).toBe(1);
   }));
 
+  it('starts with the engine default when voices have not loaded', fakeAsync(() => {
+    synth.getVoices = () => [];
+    const svc = new TextToSpeechService();
+    svc.speak('first call');
+    expect(utterances[0].text).toBe('first call');
+    expect(utterances[0].voice).toBeNull();
+    utterances[0].onend({});
+  }));
+
   it('caps the forced-end bound at 30 s', () => {
     expect(TextToSpeechService.maxMs('x'.repeat(10_000), 0.7)).toBe(30_000);
     expect(TextToSpeechService.maxMs('', 1)).toBe(4000);
