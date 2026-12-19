@@ -1,1 +1,4 @@
 <app-main></app-main>
+<div class="connection-notice" role="status" *ngIf="connectionLost$ | async">
+  Connection lost. Numbers may not be up to date.
+</div>

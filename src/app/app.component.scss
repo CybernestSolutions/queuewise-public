@@ -1,0 +1,21 @@
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+app-main {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+}
+
+.connection-notice {
+  background: var(--color-dark-blue-green);
+  border-top: 4px solid var(--color-orange);
+  color: var(--color-white);
+  font-size: clamp(1.25rem, 2vw, 2.5rem);
+  font-weight: var(--weight-bolder);
+  padding: 0.25em 0.75em;
+  text-align: center;
+}

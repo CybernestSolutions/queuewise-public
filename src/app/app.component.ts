@@ -2,6 +2,7 @@ import { Component, OnDestroy, OnInit } from '@angular/core';
 import { ReloadPolicy } from './services/reload-policy';
 import { TextToSpeechService } from './services/tts.service';
 import { VideoSoundService } from './services/video-sound.service';
+import { WebSocketService } from './services/websocket.service';
 
 @Component({
   selector: 'app-root',
@@ -11,11 +12,16 @@ import { VideoSoundService } from './services/video-sound.service';
 export class AppComponent implements OnInit, OnDestroy {
   title = 'queuewise-public-view';
   static readonly CHECK_MS = 60_000;
+  readonly connectionLost$ = this.webSocket.connectionLost();
 
   private policy = new ReloadPolicy(localStorage);
   private timer?: ReturnType<typeof setInterval>;
 
-  constructor(private tts: TextToSpeechService, private video: VideoSoundService) {}
+  constructor(
+    private tts: TextToSpeechService,
+    private video: VideoSoundService,
+    private webSocket: WebSocketService
+  ) {}
 
   // Safety-net reload only: heap over limit, repeated failed video recoveries,
   // or the daily 05:00 reset. Never mid-announcement. Each reload is logged
