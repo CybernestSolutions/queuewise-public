@@ -90,3 +90,22 @@
 
   }
 }
+
+// A changed count eases in: the number is a keyed element, so only a changed value is rebuilt.
+.count {
+  display: inline-block;
+  animation: count-in 200ms ease-out;
+}
+
+@keyframes count-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .count {
+    animation: none;
+  }
+}

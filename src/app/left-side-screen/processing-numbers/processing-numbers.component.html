@@ -4,6 +4,7 @@
     <div class="window-num">
       <p class="window-num-specific">{{ windowNum }}</p>
     </div>
-    <p class="queue-num">{{ queueNum }}</p>
+    <!-- one element per ticket number, so a new number fades in while an unchanged one is left alone -->
+    <p class="queue-num" *ngFor="let num of [queueNum]">{{ num }}</p>
   </div>
 </div>

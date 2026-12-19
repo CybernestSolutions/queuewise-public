@@ -4,7 +4,7 @@
     <p class="window-num-specific">{{ windowNum }}</p>
   </div>
   <div class="queue-num">
-    <p class="queue-num-specific">{{ queueNum }}</p>
+    <p class="queue-num-specific" *ngFor="let num of [queueNum]">{{ num }}</p>
     <p *ngIf="queueNum" class="priority">PRIORITY</p>
   </div>
 </div>

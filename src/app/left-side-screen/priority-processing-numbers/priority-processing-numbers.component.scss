@@ -11,6 +11,22 @@
   display: flex;
   color: var(--color-white);
   justify-content: space-between;
+  transition: transform 250ms ease-out;
+
+  &.z-index {
+    transform: scale(1.03);
+  }
+
+  &.z-index::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background-color: var(--color-white);
+    pointer-events: none;
+    opacity: 0;
+    animation: call-pulse 300ms ease-in-out 4 alternate;
+  }
 
   .window-num {
     text-align: right;
@@ -48,7 +64,33 @@
     .queue-num-specific {
       margin-top: -5px;
       font-size: 65px;
+      animation: number-in 200ms ease-out;
     }
+  }
+}
+
+@keyframes number-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+
+@keyframes call-pulse {
+  to {
+    opacity: 0.22;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .rectangle,
+  .rectangle .queue-num-specific,
+  .rectangle.z-index::after {
+    transition: none;
+    animation: none;
+  }
+  .rectangle.z-index {
+    transform: none;
   }
 }
 
