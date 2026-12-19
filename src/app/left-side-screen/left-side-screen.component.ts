@@ -1,4 +1,4 @@
-import { Component, OnInit, OnDestroy } from '@angular/core';
+import { Component, DoCheck, OnInit, OnDestroy } from '@angular/core';
 import { COUNTER } from '../utilities/const/main';
 import { EmphasizedQueuesService } from '../services/emphasized-queues.service';
 import { QueueCall, WebSocketService } from '../services/websocket.service';
@@ -20,7 +20,7 @@ import {
   templateUrl: './left-side-screen.component.html',
   styleUrls: ['./left-side-screen.component.scss'],
 })
-export class LeftSideScreenComponent implements OnInit, OnDestroy {
+export class LeftSideScreenComponent implements OnInit, OnDestroy, DoCheck {
   constructor(
     public emphasizedQueuesService: EmphasizedQueuesService,
     private webSocketService: WebSocketService,
@@ -41,16 +41,48 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
 
   private subs = new Subscription();
 
+  /** The call on the overlay. Kept after the overlay hides, so the fade-out never swaps to the next ticket. */
+  shownCall: { tellerNum: string; queue: Omit<QueueCall, "windowNum"> } | null = null;
+
+  get overlayOn(): boolean {
+    return !!(
+      this.processingService.showEmphasisOverlay &&
+      this.processingService.emphasizedQueues?.[0]?.queue
+    );
+  }
+
+  /** True for the 200 ms fade-out after a call. */
+  fading = false;
+  private wasOn = false;
+  private fadeTimer?: ReturnType<typeof setTimeout>;
+
+  ngDoCheck(): void {
+    const on = this.overlayOn;
+    if (on) this.shownCall = this.processingService.emphasizedQueues[0];
+    if (this.wasOn && !on) {
+      this.fading = true;
+      clearTimeout(this.fadeTimer);
+      this.fadeTimer = setTimeout(() => (this.fading = false), 200);
+    }
+    this.wasOn = on;
+  }
+
+  // Same teller, same DOM row: a refetch with new objects must not rebuild the list.
+  trackTeller = (_: number, p: any) => `${p.tellerType}-${p.tellerNum}`;
+
   isEmphasized(index: number): boolean {
     const process = this.processes?.[index];
-    const emphasizedQueue = this.processingService.emphasizedQueues?.[0];
-    const isOverlay = this.processingService.showEmphasisOverlay;
+    // while the overlay fades out the row stays lifted, on the call that was just spoken
+    const call = this.processingService.showEmphasisOverlay
+      ? this.processingService.emphasizedQueues?.[0]
+      : this.fading
+      ? this.shownCall
+      : null;
 
     return !!(
       process &&
-      emphasizedQueue &&
-      String(process.tellerNum) === String(emphasizedQueue.tellerNum) &&
-      isOverlay
+      call &&
+      String(process.tellerNum) === String(call.tellerNum)
     );
   }
 
@@ -69,6 +101,7 @@ export class LeftSideScreenComponent implements OnInit, OnDestroy {
 
   ngOnDestroy(): void {
     clearTimeout(this.greetingTimer);
+    clearTimeout(this.fadeTimer);
     this.subs.unsubscribe();
     this.announcements.length = 0;
   }

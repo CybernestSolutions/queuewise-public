@@ -2,7 +2,14 @@
   class="next-num-container"
   *ngIf="processingData.nextQueues[0]?.queueNum != ''"
 >
-  <div *ngFor="let nextNumber of processingData.nextQueues | slice : 0 : 7">
+  <div
+    #row
+    *ngFor="
+      let nextNumber of processingData.nextQueues | slice : 0 : 7;
+      trackBy: trackByQueueNum
+    "
+    [attr.data-key]="nextNumber.queueNum"
+  >
     <div class="container">
       <div class="inner">
         <span class="left" *ngIf="nextNumber.priority == false">
