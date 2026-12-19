@@ -23,14 +23,6 @@ describe('LeftSideScreenComponent', () => {
     processing = {
       emphasizedQueues: [],
       showEmphasisOverlay: false,
-      getEmphasizedQueues: jasmine
-        .createSpy('getEmphasizedQueues')
-        .and.callFake(() => {
-          processing.emphasizedQueues = [
-            { tellerNum: '2', queue: { queueNum: 'N001', type: 'New' } },
-          ];
-          return of(processing.emphasizedQueues);
-        }),
     };
     ttsSvc = {
       onStart$: new Subject<void>(),
@@ -106,25 +98,31 @@ describe('LeftSideScreenComponent', () => {
     tts$.next(null);
     tick(5000); // would fire the 3s greeting if not cleared
     expect(teller.getTellersByType).not.toHaveBeenCalled();
-    expect(processing.getEmphasizedQueues).not.toHaveBeenCalled();
     expect(ttsSvc.speak).not.toHaveBeenCalled();
   }));
 
   describe('TTS path', () => {
-    it('one ttsUpdate announces exactly once', fakeAsync(() => {
-      cmp.ngOnInit();
-      tts$.next(null);
-      expect(ttsSvc.speak).toHaveBeenCalledTimes(1);
-      expect(ttsSvc.speak.calls.mostRecent().args[0]).toContain('N001');
-      cmp.ngOnDestroy();
-    }));
+    const call = (n: number) => ({
+      queueNum: `NW00${n}`,
+      windowNum: String(n),
+      type: 'new',
+      priority: n === 2,
+    });
 
-    it('does not re-announce the same queue when speech ends', fakeAsync(() => {
+    it('announces all eight calls in arrival order, even before speech starts', fakeAsync(() => {
       cmp.ngOnInit();
-      tts$.next(null);
-      ttsSvc.onStart$.next();
-      ttsSvc.onEnd$.next();
+      for (let n = 1; n <= 8; n++) tts$.next(call(n));
       expect(ttsSvc.speak).toHaveBeenCalledTimes(1);
+
+      for (let n = 1; n <= 8; n++) {
+        expect(ttsSvc.speak).toHaveBeenCalledTimes(n);
+        expect(ttsSvc.speak.calls.mostRecent().args[0]).toBe(`new NW00${n}, counter ${n}.`);
+        expect(processing.emphasizedQueues[0].queue.priority).toBe(n === 2);
+        ttsSvc.onStart$.next();
+        ttsSvc.onEnd$.next();
+      }
+
+      expect(ttsSvc.speak).toHaveBeenCalledTimes(8);
       cmp.ngOnDestroy();
     }));
 
@@ -136,11 +134,15 @@ describe('LeftSideScreenComponent', () => {
       cmp.ngOnDestroy();
     }));
 
-    it('ignores ttsUpdate while speech is in progress', fakeAsync(() => {
+    it('advances after an error and keeps deliberate recall events', fakeAsync(() => {
       cmp.ngOnInit();
-      ttsSvc.onStart$.next();
-      tts$.next(null);
-      expect(ttsSvc.speak).not.toHaveBeenCalled();
+      tts$.next(call(1));
+      tts$.next(call(1));
+      tick(3000); // greeting must not interrupt a call that's pending or speaking
+      expect(ttsSvc.speak).toHaveBeenCalledTimes(1);
+      ttsSvc.onError$.next();
+      expect(ttsSvc.speak).toHaveBeenCalledTimes(2);
+      expect(ttsSvc.speak.calls.mostRecent().args[0]).toContain('NW001');
       cmp.ngOnDestroy();
     }));
   });

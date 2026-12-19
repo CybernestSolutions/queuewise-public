@@ -3,6 +3,13 @@ import { Observable } from 'rxjs';
 import { Injectable } from '@angular/core';
 import { Socket } from 'ngx-socket-io';
 
+export interface QueueCall {
+  queueNum: string;
+  windowNum: string;
+  type: string;
+  priority: boolean;
+}
+
 @Injectable({
   providedIn: 'root',
 })
@@ -27,6 +34,6 @@ export class WebSocketService {
   }
 
   public ttsUpdate(){
-    return this.socket.fromEvent('queueTts');
+    return this.socket.fromEvent<QueueCall>('queueTts');
   }
 }
