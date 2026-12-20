@@ -1,6 +1,6 @@
 {
   "name": "queuewise-public-view",
-  "version": "26.2.3",
+  "version": "26.2.4",
   "description": "An app for BPLO to display the queue number of the clients",
   "author": {
     "name": "Cybernest Solutions",
@@ -60,6 +60,7 @@
     },
     "files": [
       "main.js",
+      "preload.js",
       "electron/**",
       "!electron/**/*.test.js",
       "dist/queuewise-public-view/**",

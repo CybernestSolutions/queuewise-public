@@ -2,3 +2,4 @@
 <div class="connection-notice" role="status" *ngIf="connectionLost$ | async">
   Connection lost. Numbers may not be up to date.
 </div>
+<span class="app-version" *ngIf="appVersion">v{{ appVersion }}</span>

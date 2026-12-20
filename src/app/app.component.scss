@@ -19,3 +19,11 @@ app-main {
   padding: 0.25em 0.75em;
   text-align: center;
 }
+
+.app-version {
+  padding: 2px 8px;
+  background: var(--color-dark-blue-green);
+  color: rgba(255, 255, 255, 0.75);
+  font-size: 14px;
+  pointer-events: none;
+}

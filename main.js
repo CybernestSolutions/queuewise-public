@@ -13,6 +13,7 @@ function createWindow() {
     height: 600,
     autoHideMenuBar: true,
     webPreferences: {
+      preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
       // Kiosk TV: keep timers, rAF and the Page Visibility state "visible" even
@@ -50,6 +51,7 @@ function createWindow() {
 }
 
 app.whenReady().then(() => {
+  ipcMain.handle('qw-app:version', () => app.getVersion());
   // The TV must never let Windows blank the screen or sleep the box.
   const blocker = powerSaveBlocker.start('prevent-display-sleep');
   log.info('[tv] powerSaveBlocker active:', powerSaveBlocker.isStarted(blocker));
