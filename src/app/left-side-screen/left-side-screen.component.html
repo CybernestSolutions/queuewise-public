@@ -3,7 +3,7 @@
     class="counter"
     [ngClass]="{
       'priority-z-index':
-        processingService.emphasizedQueues[0]?.queue?.priority == true
+        shownCall?.queue?.priority == true
     }"
   >
     <span>
@@ -11,7 +11,7 @@
     </span>
   </div>
   <div class="queue-container">
-    <div class="queues" *ngFor="let process of processes; let i = index">
+    <div class="queues" *ngFor="let process of processes; let i = index; trackBy: trackTeller">
       <!-- a teller holding a ticket is shown even if the server has it inactive (it is still serving) -->
       <div *ngIf="process.tellerType == 'regular' && (process.active == true || process.queue?.queueNum)">
         <app-processing-numbers
@@ -26,13 +26,13 @@
     class="counter counter-priority"
     [ngClass]="{
       'priority-z-index':
-        processingService.emphasizedQueues[0]?.queue?.priority == false
+        shownCall?.queue?.priority == false
     }"
   >
     <span> PRIORITY </span>
   </div>
   <div class="queue-container">
-    <div class="queues" *ngFor="let process of processes; let i = index">
+    <div class="queues" *ngFor="let process of processes; let i = index; trackBy: trackTeller">
       <div
         *ngIf="process.tellerType === 'priority' && (process.active == true || process.queue?.queueNum)"
         class="z-index"
@@ -48,59 +48,40 @@
   </div>
 </div>
 
-<div
-  class="emphasis-overlay"
-  *ngIf="
-    processingService.showEmphasisOverlay &&
-    processingService.emphasizedQueues[0]?.queue
-  "
-></div>
-<div
-  class="emphasized-queues"
-  *ngIf="
-    processingService.showEmphasisOverlay &&
-    processingService.emphasizedQueues[0]?.queue
-  "
->
-  <span class="ticket-num-label">Ticket Number</span>
-  <span class="ticket-box">
-    <span class="queue-num">{{
-      processingService.emphasizedQueues[0]?.queue.queueNum
-    }}</span>
-    <span class="type-priority">
-      <span>{{
-        processingService.emphasizedQueues[0]?.queue.type | titlecase
-      }}</span>
-      -
-      <span *ngIf="processingService.emphasizedQueues[0]?.queue.priority"
-        >Priority</span
-      >
-      <span *ngIf="!processingService.emphasizedQueues[0]?.queue.priority"
-        >Regular</span
-      >
+<!-- Always in the DOM so the call can fade out; shownCall keeps the last call on screen while it fades. -->
+<div class="emphasis-overlay" [class.visible]="overlayOn"></div>
+<div class="emphasized-queues" [class.visible]="overlayOn">
+  <ng-container *ngIf="shownCall">
+    <span class="ticket-num-label">Ticket Number</span>
+    <span class="ticket-box">
+      <span class="queue-num">{{ shownCall.queue.queueNum }}</span>
+      <span class="type-priority">
+        <span>{{ shownCall.queue.type | titlecase }}</span>
+        -
+        <span *ngIf="shownCall.queue.priority">Priority</span>
+        <span *ngIf="!shownCall.queue.priority">Regular</span>
+      </span>
+      <span class="proceed">Please Proceed to </span>
+      <span class="counter-num">Counter {{ shownCall.tellerNum }}</span>
     </span>
-    <span class="proceed">Please Proceed to </span>
-    <span class="counter-num"
-      >Counter {{ processingService.emphasizedQueues[0]?.tellerNum }}</span
-    >
-  </span>
-  <div class="org-logo-contain">
-    <span class="org-logo-contain">
-      <img
-        src="assets/images/queuewise-logo2.png"
-        alt="queuewise logo"
-        class="org-logo"
-      />
-      <img
-        src="assets/images/bplo-logo.png"
-        alt="queuewise logo"
-        class="org-logo"
-      />
-      <img
-        src="assets/images/binan-logo.png"
-        alt="queuewise logo"
-        class="org-logo"
-      />
-    </span>
-  </div>
+    <div class="org-logo-contain">
+      <span class="org-logo-contain">
+        <img
+          src="assets/images/queuewise-logo2.png"
+          alt="queuewise logo"
+          class="org-logo"
+        />
+        <img
+          src="assets/images/bplo-logo.png"
+          alt="queuewise logo"
+          class="org-logo"
+        />
+        <img
+          src="assets/images/binan-logo.png"
+          alt="queuewise logo"
+          class="org-logo"
+        />
+      </span>
+    </div>
+  </ng-container>
 </div>

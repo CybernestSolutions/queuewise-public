@@ -8,7 +8,7 @@
           {{ totalQueuesString }}
         </span>
         <span class="total-queues-int">
-          {{ totalQueuesInt }}
+          <span class="count" *ngFor="let n of [totalQueuesInt]">{{ n }}</span>
         </span>
       </p>
     </div>
@@ -17,7 +17,9 @@
         {{ newMember }}
       </span>
       <div class="box">
-        <span class="box-bold-large">{{ newMemberInt }}</span>
+        <span class="box-bold-large"
+          ><span class="count" *ngFor="let n of [newMemberInt]">{{ n }}</span></span
+        >
       </div>
     </div>
     <div class="boxes">
@@ -25,13 +27,17 @@
         {{ renewal }}
       </span>
       <div class="box">
-        <span class="box-bold-large">{{ renewalInt }}</span>
+        <span class="box-bold-large"
+          ><span class="count" *ngFor="let n of [renewalInt]">{{ n }}</span></span
+        >
       </div>
     </div>
     <div class="boxes">
       {{ retirement }}
       <div class="box">
-        <span class="box-bold-large">{{ retirementInt }}</span>
+        <span class="box-bold-large"
+          ><span class="count" *ngFor="let n of [retirementInt]">{{ n }}</span></span
+        >
       </div>
     </div>
   </div>
