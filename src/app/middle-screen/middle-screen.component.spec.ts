@@ -1,4 +1,5 @@
-import { fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { TestBed, fakeAsync, flushMicrotasks, tick } from '@angular/core/testing';
+import { VideoSoundService } from '../services/video-sound.service';
 import { MiddleScreenComponent } from './middle-screen.component';
 
 describe('MiddleScreenComponent', () => {
@@ -141,5 +142,21 @@ describe('MiddleScreenComponent', () => {
     cmp.toggleOverlay();
     expect(cmp.showOverlay).toBeFalse();
     expect(video.load).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MiddleScreenComponent import picker', () => {
+  it('lists only video files in the file dialog', () => {
+    spyOn(MiddleScreenComponent.prototype, 'ngOnInit').and.resolveTo();
+    TestBed.configureTestingModule({
+      declarations: [MiddleScreenComponent],
+      providers: [{ provide: VideoSoundService, useValue: {} }],
+    });
+    const fixture = TestBed.createComponent(MiddleScreenComponent);
+    fixture.componentInstance.showOverlay = true;
+    fixture.detectChanges();
+    const accept: string = fixture.nativeElement.querySelector('#fileInput').getAttribute('accept');
+    expect(accept.split(',')).toEqual(['video/*', '.mp4', '.m4v', '.webm', '.mkv', '.mov', '.ogv']);
+    fixture.destroy();
   });
 });

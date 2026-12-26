@@ -24,7 +24,14 @@ describe('TV version label', () => {
       fixture.detectChanges();
       flushMicrotasks();
       fixture.detectChanges();
-      expect(fixture.nativeElement.querySelector('.app-version').textContent).toBe('v31.4.7');
+      const label: HTMLElement = fixture.nativeElement.querySelector('.app-version');
+      expect(label.textContent).toBe('v31.4.7');
+      document.body.appendChild(fixture.nativeElement);
+      const css = getComputedStyle(label);
+      expect(css.position).toBe('fixed'); // overlay: takes no layout space
+      expect(css.pointerEvents).toBe('none');
+      expect(Number(css.opacity)).toBeLessThan(1);
+      fixture.nativeElement.remove();
       fixture.destroy();
     } finally {
       delete browser.qwApp;
