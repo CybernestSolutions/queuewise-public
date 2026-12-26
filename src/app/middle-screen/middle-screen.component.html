@@ -15,6 +15,14 @@
         <button (click)="selectVideos()">Import</button>
         <button (click)="playAll()">Play All</button>
         <button
+          class="mute"
+          [class.is-muted]="muted"
+          [attr.aria-pressed]="muted"
+          (click)="toggleMute()"
+        >
+          {{ muted ? 'Unmute' : 'Mute' }}
+        </button>
+        <button
           *ngIf="videos.length"
           class="delete-all"
           [class.armed]="deleteArmed"

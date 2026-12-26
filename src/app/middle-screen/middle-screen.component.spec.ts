@@ -4,7 +4,7 @@ import { MiddleScreenComponent } from './middle-screen.component';
 
 describe('MiddleScreenComponent', () => {
   let video: any;
-  let sound: { setVideoElement: jasmine.Spy; setVolume: jasmine.Spy };
+  let sound: { setVideoElement: jasmine.Spy; setVolume: jasmine.Spy; setMuted: jasmine.Spy; muted: boolean };
   let cmp: MiddleScreenComponent;
   let created: string[];
   let revoked: string[];
@@ -19,7 +19,7 @@ describe('MiddleScreenComponent', () => {
       pause: jasmine.createSpy('pause'),
       removeAttribute: jasmine.createSpy('removeAttribute').and.callFake((a: string) => a === 'src' && (video.src = '')),
     };
-    sound = { setVideoElement: jasmine.createSpy('set'), setVolume: jasmine.createSpy('vol') };
+    sound = { setVideoElement: jasmine.createSpy('set'), setVolume: jasmine.createSpy('vol'), setMuted: jasmine.createSpy('mute'), muted: false };
     cmp = new MiddleScreenComponent(sound as any);
     cmp.videoRef = { nativeElement: video } as any;
     created = [];
@@ -134,6 +134,15 @@ describe('MiddleScreenComponent', () => {
     }));
   });
 
+  it('mute toggle flips the saved state through the sound service', () => {
+    cmp.toggleMute();
+    expect(sound.setMuted).toHaveBeenCalledWith(true);
+    sound.muted = true;
+    expect(cmp.muted).toBeTrue();
+    cmp.toggleMute();
+    expect(sound.setMuted).toHaveBeenCalledWith(false);
+  });
+
   it('toggles the overlay (Escape / double-click) without touching playback', () => {
     cmp.videos = [{ name: 'a', blob: blob('a') }];
     cmp.play();
@@ -142,6 +151,36 @@ describe('MiddleScreenComponent', () => {
     cmp.toggleOverlay();
     expect(cmp.showOverlay).toBeFalse();
     expect(video.load).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe('MiddleScreenComponent menu', () => {
+  function menu(muted: boolean) {
+    spyOn(MiddleScreenComponent.prototype, 'ngOnInit').and.resolveTo();
+    TestBed.configureTestingModule({
+      declarations: [MiddleScreenComponent],
+      providers: [{ provide: VideoSoundService, useValue: { muted } }],
+    });
+    const fixture = TestBed.createComponent(MiddleScreenComponent);
+    fixture.componentInstance.showOverlay = true;
+    fixture.componentInstance.videos = [{ name: 'a', blob: new Blob(['a']) }];
+    fixture.detectChanges();
+    return fixture;
+  }
+  const labels = (f: any) => Array.from<HTMLElement>(f.nativeElement.querySelectorAll('.buttons button')).map((b) => b.textContent!.trim());
+
+  it('shows Import, Play All, Mute and Delete All, and no native video controls', () => {
+    const f = menu(false);
+    expect(labels(f)).toEqual(['Import', 'Play All', 'Mute', 'Delete All']);
+    expect(f.nativeElement.querySelector('video').hasAttribute('controls')).toBeFalse();
+    f.destroy();
+  });
+
+  it('shows Unmute when muted', () => {
+    const f = menu(true);
+    expect(labels(f)).toContain('Unmute');
+    expect(f.nativeElement.querySelector('button.mute').getAttribute('aria-pressed')).toBe('true');
+    f.destroy();
   });
 });
 

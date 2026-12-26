@@ -40,6 +40,14 @@ export class MiddleScreenComponent implements OnInit, OnDestroy {
   deleteArmed = false;
   private disarmTimer?: ReturnType<typeof setTimeout>;
 
+  get muted(): boolean {
+    return this.videoSoundService.muted;
+  }
+
+  toggleMute(): void {
+    this.videoSoundService.setMuted(!this.muted);
+  }
+
   private get video(): HTMLVideoElement {
     return this.videoRef.nativeElement;
   }
@@ -145,7 +153,7 @@ export class MiddleScreenComponent implements OnInit, OnDestroy {
   }
 
   // The video has no controls (nothing on the TV can pause it by accident), so the
-  // operator opens the import overlay with Escape or a double-click instead.
+  // operator opens this menu (import, play, delete, mute) with Escape or a double-click instead.
   @HostListener('document:keydown.escape')
   @HostListener('dblclick')
   toggleOverlay() {
