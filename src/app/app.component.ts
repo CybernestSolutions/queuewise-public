@@ -1,4 +1,4 @@
-import { Component, OnDestroy, OnInit } from '@angular/core';
+import { Component, NgZone, OnDestroy, OnInit } from '@angular/core';
 import { ReloadPolicy } from './services/reload-policy';
 import { TextToSpeechService } from './services/tts.service';
 import { VideoSoundService } from './services/video-sound.service';
@@ -13,6 +13,7 @@ export class AppComponent implements OnInit, OnDestroy {
   title = 'queuewise-public-view';
   static readonly CHECK_MS = 60_000;
   readonly connectionLost$ = this.webSocket.connectionLost();
+  appVersion = '';
 
   private policy = new ReloadPolicy(localStorage);
   private timer?: ReturnType<typeof setInterval>;
@@ -20,13 +21,19 @@ export class AppComponent implements OnInit, OnDestroy {
   constructor(
     private tts: TextToSpeechService,
     private video: VideoSoundService,
-    private webSocket: WebSocketService
+    private webSocket: WebSocketService,
+    private zone: NgZone
   ) {}
 
   // Safety-net reload only: heap over limit, repeated failed video recoveries,
   // or the daily 05:00 reset. Never mid-announcement. Each reload is logged
   // ("[tv]" lines are forwarded to electron-log on the device).
   ngOnInit(): void {
+    const bridge = (window as Window & { qwApp?: { getVersion(): Promise<string> } }).qwApp;
+    bridge?.getVersion()
+      .then((version) => this.zone.run(() => { this.appVersion = version; }))
+      .catch(() => {});
+
     const last = localStorage.getItem(ReloadPolicy.LAST_KEY);
     if (last) console.log(`[tv] tv-reload: last reload was ${last}`);
     this.timer = setInterval(() => this.check(), AppComponent.CHECK_MS);
